@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>The Daily Buzzle</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    /* --- GENEL AYARLAR --- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f2f4f7;
+      font-family: "Montserrat", sans-serif;
+      transition: background 0.25s ease;
+    }
+    .app-wrapper { padding: 24px; }
+    
+    .phone {
+      width: 320px;
+      height: 660px;
+      border-radius: 40px;
+      border: 3px solid #111;
+      background: #111;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.25s ease, border-color 0.25s ease;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+    .phone-notch {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 26px;
+      border-radius: 20px;
+      background: #000;
+      z-index: 30;
+    }
+    .phone-screen {
+      width: 94%;
+      height: 94%;
+      background: #ffffff;
+      border-radius: 32px;
+      padding: 48px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px; 
+      position: relative;
+      overflow: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* --- SLOT MACHINE OVERLAY (KALDIRILDI - GİZLENDİ) --- */
+    #slotOverlay { display: none !important; }
+
+    /* --- COMMON OVERLAYS --- */
+    .common-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.85); z-index: 3000; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #fff; }
+    .common-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+    
+    .celebration-card { background: linear-gradient(135deg, #fff 0%, #f0fdf4 100%); width: 280px; border-radius: 30px; padding: 30px 20px; display: flex; flex-direction: column; align-items: center; border: 4px solid #111; position: relative; overflow: hidden; }
+    .confetti-bg { position: absolute; inset: 0; opacity: 0.1; background-image: radial-gradient(#FFD700 20%, transparent 20%), radial-gradient(#FF6347 20%, transparent 20%); background-size: 20px 20px; }
+    .cel-icon { font-size: 48px; margin-bottom: 10px; animation: bounce 1s infinite; z-index: 2; }
+    .cel-title { font-family: 'Anton', sans-serif; font-size: 38px; color: #2ecc71; text-transform: uppercase; line-height: 0.9; margin-bottom: 10px; z-index: 2; text-shadow: 2px 2px 0 #111; }
+    .cel-text { font-size: 13px; font-weight: 700; color: #444; margin-bottom: 24px; z-index: 2; line-height: 1.4; }
+    .cel-btn { background: #2ecc71; color: #fff; border: 2px solid #111; padding: 14px 30px; font-family: 'Anton', sans-serif; font-size: 20px; text-transform: uppercase; border-radius: 50px; cursor: pointer; transition: transform 0.1s; z-index: 2; box-shadow: 0 6px 0 #14532d; }
+    .cel-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #14532d; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+    .common-card { background: #fff; color: #111; width: 260px; border-radius: 24px; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; border: 2px solid #111; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .common-title { font-family: 'Anton', sans-serif; font-size: 32px; color: #e55039; text-transform: uppercase; letter-spacing: 0.05em; line-height: 1; }
+    .common-text { font-size: 13px; font-weight: 600; color: #636e72; margin-bottom: 8px; }
+    .rewards-grid-display { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; width: 100%; max-height: 140px; overflow-y: auto; padding: 4px; }
+    .reward-item-mini { position: relative; width: 50px; height: 50px; border-radius: 12px; border: 2px solid #eee; display: flex; align-items: center; justify-content: center; background: #fff; box-shadow: 0 4px 0 #eee; }
+    .reward-item-mini img { width: 32px; height: 32px; object-fit: contain; }
+    .reward-badge { position: absolute; bottom: -6px; right: -6px; background: #2ecc71; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 5px; border-radius: 6px; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .common-btn { background: #2ecc71; color: #fff; border: 2px solid #111; padding: 10px 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 30px; cursor: pointer; transition: transform 0.1s; }
+    .common-btn:hover { transform: scale(1.05); }
+    .level-timer-box { background: #111; color: #2ecc71; padding: 8px 16px; border-radius: 8px; font-family: 'Anton', sans-serif; font-size: 24px; letter-spacing: 0.1em; margin-top: 8px; }
+
+    /* --- GAME UI --- */
+    .top-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .icon-btn { width: 28px; height: 28px; border-radius: 999px; border: 1px solid #111; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; transition: all 0.15s ease; }
+    .icon-btn:hover { background: #111; color: #fff; transform: translateY(-1px); }
+    .icon-btn.inactive { opacity: 0.5; background: #ddd; }
+    .section-hud { flex: 1; border: 1px solid #111; border-radius: 4px; padding: 6px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; background: #fff; transition: transform 0.1s ease; z-index: 40; position: relative; }
+    .title-main { font-weight: 800; font-size: 24px; text-align: center; }
+    .title-sub { font-weight: 800; font-size: 20px; text-align: center; }
+    .section { border: 1px solid #111; border-radius: 4px; text-align: center; padding: 6px; font-size: 12px; width: 100%; }
+    .timer { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; letter-spacing: 0.08em; }
+    .game-view { display: flex; flex-direction: column; align-items: center; width: 100%; gap: 12px; transition: opacity 0.3s ease; }
+    .game-view.hidden { display: none; opacity: 0; }
+    .board-wrapper { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 4px; }
+    .top-track { display: grid; grid-template-columns: repeat(3, 1fr); width: 150px; margin-bottom: 2px; transition: width 0.3s; }
+    .board-main { display: flex; align-items: center; justify-content: center; }
+    .grid { width: 150px; height: 150px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); border: 1px solid #444; position: relative; transition: width 0.3s, height 0.3s; }
+    .side-track { display: grid; grid-template-rows: repeat(3, 1fr); margin-left: 4px; gap: 6px; height: 150px; align-items: center; transition: height 0.3s; }
+    .grid.x4 { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); width: 180px; height: 180px; }
+    .top-track.x4 { grid-template-columns: repeat(4, 1fr); width: 180px; }
+    .side-track.x4 { grid-template-rows: repeat(4, 1fr); height: 180px; }
+    .top-track.x4 .track-slot, .side-track.x4 .track-slot { width: 28px; height: 28px; }
+    .top-track.x4 .track-slot img, .side-track.x4 .track-slot img { width: 16px; height: 16px; }
+
+    /* TRACK SLOT STYLES - MULTIPLIERLAR SİLİNDİ */
+    .track-slot { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; position: relative; border-radius: 8px; border: 2px solid #ddd; transition: all 0.2s ease; background: #fff; z-index: 5; }
+    .track-slot img { width: 22px; height: 22px; object-fit: contain; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease; z-index: 1; opacity: 1; }
+    
+    /* Completed (Reward Taken) Style */
+    .track-slot.completed { border-color: transparent; background: transparent; box-shadow: none; animation: none; }
+    .track-slot.completed img { display: none; }
+    .track-slot.completed::before { content: "✓"; position: absolute; inset: 0; background: #22c55e; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; border-radius: 6px; z-index: 100; animation: popTick 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 4px 10px rgba(34,197,94,0.4); }
+
+    @keyframes popTick { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes btnPulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); box-shadow: 0 0 15px rgba(229, 80, 57, 0.6); } 100% { transform: scale(1); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    
+    .cell { border: 1px solid #444; display: flex; justify-content: center; align-items: center; font-size: 24px; cursor: pointer; user-select: none; position: relative; transition: all 0.15s ease; }
+    .cell:active { transform: scale(0.94); }
+    .cell.check::before { content: "✓"; color: #16a34a; font-weight: 800; }
+    .cell.cross::before { content: "✕"; color: #dc2626; font-weight: 800; }
+
+    .bingo-popup { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 60px; font-weight: 900; color: gold; text-shadow: 0 0 12px #ffea00, 0 0 24px #ff9900; opacity: 0; pointer-events: none; display: none; z-index: 999; width: 100%; text-align: center; }
+    .bingo-popup.show { display: block; animation: bingoFlash 1.5s ease-out forwards; }
+    @keyframes bingoFlash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 40% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); } }
+    .cell.bingo-glow { animation: cellGlow 1.5s ease-out; }
+    @keyframes cellGlow { 0% { background: #fffceb; transform: scale(1.0); } 50% { background: #fff5c2; box-shadow: 0 0 14px rgba(255, 215, 0, 0.9); transform: scale(1.05); } 100% { background: #ffffff; transform: scale(1.0); } }
+
+    .flying-asset, .flying-coin, .flying-collection, .flying-reward { position: absolute; object-fit: contain; z-index: 2000; pointer-events: none; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.4)); }
+    .flying-asset { width: 60px; height: 60px; }
+    .flying-collection { width: 32px; height: 32px; transition: left 0.8s, top 0.8s, transform 0.8s, opacity 0.2s; }
+    .flying-coin { width: 24px; height: 24px; transition: left 0.8s, top 0.8s, transform 0.8s, opacity 0.2s; }
+
+    /* --- STACKED 3D BUTTONS --- */
+    .play-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column; 
+      align-items: center;
+      gap: 15px; 
+      margin-top: 20px;
+    }
+
+    .menu-btn, .play-btn {
+      width: 85%;
+      padding: 16px 0;
+      border: 2px solid #111;
+      border-radius: 18px;
+      font-family: 'Anton', sans-serif;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      position: relative;
+      top: 0;
+      transition: all 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    
+    .menu-btn {
+      background: #fff;
+      color: #111;
+      box-shadow: 0 6px 0 #95a5a6, 0 10px 10px rgba(0,0,0,0.1);
+    }
+    .menu-btn:active {
+      top: 6px;
+      box-shadow: 0 0 0 #95a5a6, inset 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .menu-btn::before { display: none; }
+
+    .play-btn {
+      background: #2ecc71; 
+      color: #fff;
+      box-shadow: 0 6px 0 #27ae60, 0 10px 10px rgba(0,0,0,0.2);
+    }
+    .play-btn:active {
+      top: 6px;
+      box-shadow: 0 0 0 #27ae60, inset 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .play-btn::before { display: none; }
+
+
+    /* DARK MODE */
+    body.dark-mode { background: #020617; }
+    body.dark-mode .phone { background: #020617; border-color: #0f172a; }
+    body.dark-mode .phone-notch { background: #020617; }
+    body.dark-mode .phone-screen { background: #020617; color: #e5e7eb; }
+    body.dark-mode .section, body.dark-mode .section-hud, body.dark-mode .grid, body.dark-mode .cell { border-color: #4b5563; background: #020617; color: #e5e7eb; }
+    body.dark-mode .title-main, body.dark-mode .title-sub { color: #f9fafb; }
+    body.dark-mode .icon-btn { background: #020617; color: #e5e7eb; border-color: #e5e7eb; }
+    body.dark-mode .icon-btn:hover { background: #e5e7eb; color: #020617; }
+    
+    body.dark-mode .track-slot { background: #1e293b; border-color: #475569; }
+    
+    body.dark-mode .track-slot.completed::before { box-shadow: 0 0 10px rgba(34,197,94,0.6); }
+    body.dark-mode .common-card, body.dark-mode .celebration-card { background: #0f172a; color: #e5e7eb; border-color: #e5e7eb; }
+    body.dark-mode .common-text, body.dark-mode .cel-text { color: #ccc; }
+    body.dark-mode .level-timer-box { background: #020617; border: 1px solid #333; }
+    body.dark-mode .reward-item-mini { background: #1e293b; border-color: #475569; box-shadow: 0 4px 0 #0f172a; }
+    
+    body.dark-mode .menu-btn { background: #1e293b; color: #e5e7eb; border-color: #475569; box-shadow: 0 6px 0 #0f172a, 0 10px 10px rgba(0,0,0,0.3); }
+    body.dark-mode .menu-btn:active { box-shadow: 0 0 0 #0f172a; }
+    body.dark-mode .play-btn { border-color: #e5e7eb; }
+
+    /* OBSTACLE & STORE PANELS */
+    .obstacle-panel-overlay, .daily-overlay, .store-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); z-index: 70; display: none; align-items: center; justify-content: center; }
+    .obstacle-panel-overlay.show, .daily-overlay.show, .store-overlay.show { display: flex; }
+    .obstacle-panel { width: 230px; border-radius: 18px; background: #fff; border: 2px solid #111; box-shadow: 0 10px 26px rgba(0,0,0,0.35); padding: 10px 10px 14px; position: relative; overflow: hidden; transition: transform 0.2s ease; }
+    .obstacle-panel-header { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .obstacle-panel-title { letter-spacing: 0.16em; text-transform: uppercase; }
+    .obstacle-panel-close { border: none; background: transparent; font-size: 14px; cursor: pointer; }
+    .obstacle-stage { position: relative; border-radius: 14px; background: #e5f0ff; border: 2px solid #1d4ed8; padding: 18px 8px 10px; overflow: hidden; }
+    .curtain { position: absolute; top: -4px; bottom: -4px; width: 52%; background: linear-gradient(180deg,#1d4ed8,#1e40af); box-shadow: inset 0 0 10px rgba(0,0,0,0.3); transition: transform 0.7s ease; z-index: 2; }
+    .curtain-left { left: -2px; }
+    .curtain-right { right: -2px; }
+    .obstacle-panel.open .curtain-left { transform: translateX(-100%); }
+    .obstacle-panel.open .curtain-right { transform: translateX(100%); }
+    .obstacle-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 4px; margin-top: 4px; max-height: 150px; overflow-y: auto; }
+    .obstacle-card { background: rgba(255,255,255,0.9); border-radius: 10px; padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+    .obstacle-card img { width: 32px; height: 32px; object-fit: contain; display: block; }
+    .obstacle-card-name { font-weight: 700; }
+    body.dark-mode .obstacle-panel { background: #020617; border-color: #e5e7eb; color: #e5e7eb; }
+    body.dark-mode .obstacle-stage { background: #020a1f; border-color: #1d4ed8; }
+    body.dark-mode .obstacle-card { background: rgba(15,23,42,0.98); }
+
+    /* POPUPS (Daily/Store) */
+    .daily-card, .store-card { width: 240px; border-radius: 28px; background: #ffffff; border: 2px solid #111; box-shadow: 0 10px 26px rgba(0,0,0,0.35); padding: 16px 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; position: relative; }
+    .store-card { width: 280px; z-index: 75; }
+    .daily-hud-bar, .store-hud-bar { width: 80%; border-radius: 4px; border: 1px solid #111; padding: 4px 8px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .daily-title-main { margin-top: 12px; font-family: 'Anton', sans-serif; font-size: 32px; font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; text-shadow: 2px 2px 0px rgba(0,0,0,0.1); line-height: 1; }
+    .daily-title-sub { font-family: 'Anton', sans-serif; font-size: 24px; font-weight: 400; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #444; }
+    .daily-inner, .store-inner { margin-top: 6px; border-radius: 26px; border: 1px solid #111; padding: 10px 12px 12px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+    .daily-select-label { margin-top: 4px; font-size: 11px; font-weight: 600; }
+    .daily-reward-box { border-radius: 4px; border: 1px solid #111; height: 52px; display: flex; align-items: center; justify-content: center; margin-top: 4px; }
+    .daily-reward-box img { width: 34px; height: 34px; object-fit: contain; }
+    .daily-actions { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+    .daily-action-btn { min-width: 70px; border-radius: 999px; border: 1px solid #111; padding: 4px 8px; font-size: 11px; font-weight: 600; background: #fff; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; transition: all 0.1s ease; }
+    .daily-action-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+    
+    .store-box-title { font-size: 14px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 4px; }
+    .store-box { border-radius: 22px; border: 1px solid #111; padding: 8px 6px; width: 100%; background: #fff; min-height: 50px; }
+    .store-list { display: flex; flex-direction: column; gap: 0px; max-height: 180px; overflow-y: auto; }
+    .store-row { display: flex; align-items: center; padding: 8px 4px; border-bottom: 1px solid #eee; gap: 8px; }
+    .store-row:last-child { border-bottom: none; }
+    .store-col-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+    .store-col-icon img { width: 26px; height: 26px; object-fit: contain; }
+    .store-col-info { flex: 1; display: flex; align-items: center; gap: 6px; }
+    .track-label { font-size: 10px; font-weight: 700; min-width: 16px; color: #444; }
+    .store-track-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; width: 50px; }
+    .store-track-bar { height: 5px; border-radius: 2px; background: #e5e7eb; }
+    .store-track-bar.active { background: #22c55e; }
+    .store-col-action { display: flex; align-items: center; }
+    .mini-claim-btn { background: #fff; border: 1px solid #111; border-radius: 3px; font-size: 8px; font-weight: 800; padding: 3px 6px; cursor: pointer; text-transform: uppercase; color: #111; transition: all 0.1s ease; }
+    .mini-claim-btn:hover { background: #111; color: #fff; transform: translateY(-1px); }
+
+    /* Dark Mode Store Fixes */
+    body.dark-mode .store-card, body.dark-mode .daily-card { background: #020617; border-color: #e5e7eb; color: #e5e7eb; }
+    body.dark-mode .store-inner, body.dark-mode .daily-inner, body.dark-mode .store-box, body.dark-mode .store-hud-bar, body.dark-mode .daily-hud-bar, body.dark-mode .daily-reward-box { background: #020617; border-color: #e5e7eb; color: #e5e7eb; }
+    body.dark-mode .store-row { border-bottom-color: #333; }
+    body.dark-mode .store-track-bar { background: #333; }
+    body.dark-mode .track-label { color: #ccc; }
+    body.dark-mode .mini-claim-btn, body.dark-mode .daily-action-btn { background: #020617; border-color: #e5e7eb; color: #e5e7eb; }
+    body.dark-mode .mini-claim-btn:hover, body.dark-mode .daily-action-btn:hover { background: #e5e7eb; color: #020617; }
+
+  </style>
+</head>
+
+<body>
+<div class="app-wrapper">
+  <div class="phone">
+    <div class="phone-notch"></div>
+    
+    <div class="phone-screen">
+      
+      <div id="transitionOverlay" class="common-overlay">
+        <div class="celebration-card">
+            <div class="confetti-bg"></div>
+            <div class="cel-icon">🏆</div>
+            <div class="cel-title">DAILY CHALLENGE<br>COMPLETED!</div>
+            <div class="cel-text"> Ready for the Buzzle levels?</div>
+            <button id="transBtn" class="cel-btn">PLAY</button>
+        </div>
+      </div>
+
+      <div id="timesUpOverlay" class="common-overlay">
+        <div class="common-card">
+            <div class="common-title">TIME'S UP!</div>
+            <div class="common-text">You still won these!</div>
+            
+            <div class="rewards-grid-display" id="timesUpGrid">
+               </div>
+            
+            <button id="timesUpClaimBtn" class="common-btn">CLAIM ALL</button>
+        </div>
+      </div>
+
+      <div id="levelCompleteOverlay" class="common-overlay" style="cursor: pointer;">
+        <div class="common-card">
+            <div class="common-title">CONGRATULATIONS!</div>
+            <div class="common-text">You have completed all Buzzle levels! New levels are coming soon.</div>
+            <div class="level-timer-box" id="nextLevelTimer">04:00:00</div>
+            <div class="common-text" style="margin-top:4px;">until new levels</div>
+            
+            <div class="common-text" style="font-size: 20px; color: #e55039; font-weight: 800; margin-top: 10px;">SEE YOU SOON!</div>
+            <div style="font-size: 10px; opacity: 0.5; margin-top: 5px;">(Tap anywhere to restart)</div>
+        </div>
+      </div>
+
+      <div id="bingoPopup" class="bingo-popup">BINGO!</div>
+
+      <div class="top-bar">
+        <button class="icon-btn" id="themeToggle">🌙</button>
+        <button class="icon-btn" id="animToggle" title="Toggle Animations">🎬</button>
+        <div class="section-hud" id="hudTarget">
+          <span>COINS:</span>
+          <span id="hudCoinCounter">0</span>
+          <img src="image (1).png" style="width:16px; height:16px; border-radius:50%; object-fit:cover;">
+        </div>
+        <button class="icon-btn" id="timesUpTrigger" title="Simulate Time's Up">⏱️</button>
+      </div>
+
+      <div id="view-daily" class="game-view">
+        <span class="title-main">DAILY</span>
+        <span class="title-sub">CHALLENGE</span>
+        <div class="section timer">
+          <span class="timer-label">TIMER</span>
+          <span class="timer-value" id="timerDisplay">24:00:00</span>
+        </div>
+        <div class="board-wrapper">
+          <div class="top-track" id="topTrack3">
+            <div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div>
+          </div>
+          <div class="board-main">
+            <div class="grid" id="grid3">
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            </div>
+            <div class="side-track" id="sideTrack3">
+              <div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-level" class="game-view hidden">
+        <span class="title-main">BUZZLE</span>
+        <span class="title-sub">LEVEL </span>
+        
+        <div class="section timer" id="levelTargetSection" style="cursor: pointer;" title="Tap to Clear Board">
+            <span class="timer-label">TIMER</span>
+            
+        </div>
+
+        <div class="board-wrapper">
+          <div class="top-track x4" id="topTrack4">
+            <div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div>
+          </div>
+          <div class="board-main">
+            <div class="grid x4" id="grid4">
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            </div>
+            <div class="side-track x4" id="sideTrack4">
+              <div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="play-wrapper">
+        <button class="menu-btn" id="obstacleTrigger">TODAY'S OBSTACLE</button>
+        <button class="play-btn" id="mainPlayBtn">PLAY</button>
+      </div>
+
+      <div id="obstaclePanelOverlay" class="obstacle-panel-overlay">
+        <div id="obstaclePanel" class="obstacle-panel">
+          <div class="obstacle-panel-header">
+            <span class="obstacle-panel-title">TODAY'S OBSTACLE</span>
+            <button id="obstaclePanelClose" class="obstacle-panel-close">✕</button>
+          </div>
+          <div class="obstacle-stage">
+            <div class="curtain curtain-left"></div>
+            <div class="curtain curtain-right"></div>
+            <div id="obstacleGrid" class="obstacle-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="dailyOverlay" class="daily-overlay">
+        <div class="daily-card">
+          <div class="daily-hud-bar">HUD</div>
+          <div class="daily-title-main">DAILY</div>
+          <div class="daily-title-sub">CHALLENGE</div>
+          <div class="daily-inner">
+            <div class="daily-select-label">Select Choose:</div>
+            <div class="daily-reward-box">
+              <img id="dailyRewardImg" src="" alt="Reward">
+            </div>
+            <div class="daily-actions">
+              <button id="dailyClaimBtn" class="daily-action-btn">CLAIM</button>
+              <button id="dailyStoreBtn" class="daily-action-btn">STORE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="storeOverlay" class="store-overlay">
+        <div class="store-card">
+          <div class="store-inner">
+            <div class="store-box-title">BINGOBOX</div>
+            <div class="store-box">
+              <div id="storeList" class="store-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  /* --- GLOBAL UI REFERENCES --- */
+  const popup = document.getElementById("bingoPopup");
+  const mainPlayBtn = document.getElementById("mainPlayBtn");
+  const timerDisplay = document.getElementById("timerDisplay");
+  const phoneScreen = document.querySelector(".phone-screen");
+  const hudCoinCounter = document.getElementById("hudCoinCounter");
+  const hudTarget = document.getElementById("hudTarget");
+  const themeToggle = document.getElementById("themeToggle");
+  const animToggle = document.getElementById("animToggle");
+
+  const obstacleTrigger = document.getElementById("obstacleTrigger");
+  const obstaclePanelOverlay = document.getElementById("obstaclePanelOverlay");
+  const obstaclePanel = document.getElementById("obstaclePanel");
+  const obstaclePanelClose = document.getElementById("obstaclePanelClose");
+  const obstacleGrid = document.getElementById("obstacleGrid");
+
+  const dailyOverlay = document.getElementById("dailyOverlay");
+  const dailyRewardImg = document.getElementById("dailyRewardImg");
+  const dailyClaimBtn = document.getElementById("dailyClaimBtn");
+  const dailyStoreBtn = document.getElementById("dailyStoreBtn");
+
+  const storeOverlay = document.getElementById("storeOverlay");
+  const storeList = document.getElementById("storeList");
+
+  const viewDaily = document.getElementById("view-daily");
+  const viewLevel = document.getElementById("view-level");
+  
+  const transitionOverlay = document.getElementById("transitionOverlay");
+  const transBtn = document.getElementById("transBtn");
+
+  const timesUpOverlay = document.getElementById("timesUpOverlay");
+  const timesUpClaimBtn = document.getElementById("timesUpClaimBtn");
+  const timesUpTrigger = document.getElementById("timesUpTrigger");
+  const timesUpGrid = document.getElementById("timesUpGrid");
+
+  const levelCompleteOverlay = document.getElementById("levelCompleteOverlay");
+  const nextLevelTimer = document.getElementById("nextLevelTimer");
+
+  /* --- DATA & CONFIG --- */
+  const POWER_UP_LIST = [
+    "image (2).png", "image (4).png", "image (5).png", "image (6).png", "image (7).png" 
+  ];
+  const OBSTACLE_DATA = [
+    { id: "pillar", name: "Lantern", img: "image (2).png" },
+    { id: "spool", name: "Spool", img: "image (4).png" },
+    { id: "dynamite", name: "TNT", img: "image (5).png" },
+    { id: "flower", name: "Flower", img: "image (6).png" }
+  ];
+
+  /* --- GAME STATE --- */
+  let coinTotal = parseInt(localStorage.getItem("buzzleCoins")) || 10000; 
+  hudCoinCounter.textContent = coinTotal;
+  
+  let currentStreak = 0;
+  let storedItems = [];
+  let isAnimatingBingo = false;
+  let bingoQueue = [];
+  let coinTimers = {};
+  
+  let animationsEnabled = true;
+  let isLevelFinished = false; 
+
+  // Engine State
+  let currentGridSize = 3; 
+  let activeCells = [];
+  let activeTopSlots = [];
+  let activeSideSlots = [];
+  let lineCompleted = [];
+  let activeAllLines = [];
+  
+  /* --- ANIMATION TOGGLE --- */
+  animToggle.addEventListener("click", () => {
+    animationsEnabled = !animationsEnabled;
+    animToggle.innerText = animationsEnabled ? "🎬" : "🚫";
+    animToggle.classList.toggle("inactive", !animationsEnabled);
+  });
+
+  /* --- START GAME DIRECTLY (NO SPIN) --- */
+  function startGameDirectly(size) {
+      currentGridSize = size;
+      
+      // Rastgele ödüller seç (Eski slot mantığını simüle et ama anında uygula)
+      const needed = size * 2;
+      let slotResults = [];
+      let itemCounts = {};
+      POWER_UP_LIST.forEach(p => itemCounts[p] = 0);
+
+      for(let i=0; i<needed; i++) {
+          const validOptions = POWER_UP_LIST.filter(p => itemCounts[p] < 2);
+          if(validOptions.length > 0) {
+              const randomItem = validOptions[Math.floor(Math.random() * validOptions.length)];
+              slotResults.push(randomItem);
+              itemCounts[randomItem]++;
+          } else {
+              const fallback = POWER_UP_LIST[Math.floor(Math.random() * POWER_UP_LIST.length)];
+              slotResults.push(fallback);
+          }
+      }
+
+      // Board'u bu ödüllerle başlat
+      initGameBoard(size, slotResults);
+  }
+
+  /* --- GAME INIT --- */
+  function initGameBoard(size, images) {
+      currentGridSize = size; 
+      currentStreak = 0; 
+      bingoQueue = []; 
+      isAnimatingBingo = false; 
+      isLevelFinished = false; 
+      coinTimers = {};
+
+      if (size === 3) {
+          viewDaily.classList.remove("hidden"); 
+          viewLevel.classList.add("hidden");
+          
+          const gridEl = document.getElementById("grid3"); 
+          activeCells = Array.from(gridEl.querySelectorAll(".cell")); 
+          activeTopSlots = Array.from(document.getElementById("topTrack3").children); 
+          activeSideSlots = Array.from(document.getElementById("sideTrack3").children); 
+          
+          activeAllLines = [
+              [0,3,6],[1,4,7],[2,5,8], // Columns
+              [0,1,2],[3,4,5],[6,7,8]  // Rows
+          ];
+      } else if (size === 4) {
+          viewDaily.classList.add("hidden"); 
+          viewLevel.classList.remove("hidden");
+          
+          const gridEl = document.getElementById("grid4"); 
+          activeCells = Array.from(gridEl.querySelectorAll(".cell")); 
+          activeTopSlots = Array.from(document.getElementById("topTrack4").children); 
+          activeSideSlots = Array.from(document.getElementById("sideTrack4").children); 
+          
+          activeAllLines = [
+              [0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15], // Columns
+              [0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15]  // Rows
+          ];
+      }
+      
+      lineCompleted = new Array(activeAllLines.length).fill(false);
+      
+      // Populate Board Slots (IMMEDIATELY VISIBLE)
+      const allSlots = [...activeTopSlots, ...activeSideSlots];
+      allSlots.forEach((slot, i) => {
+          slot.innerHTML = "";
+          slot.className = "track-slot"; // Clean class
+          const img = document.createElement("img");
+          img.src = images[i];
+          img.style.opacity = "1"; // Anında görünür
+          slot.appendChild(img);
+      });
+
+      attachCellListeners(); 
+      activeCells.forEach(cell => { 
+          cell.className = "cell"; 
+          cell.style.background = ""; // Reset visuals
+          cell.style.boxShadow = ""; 
+      }); 
+      renderStoreList();
+  }
+
+  function attachCellListeners() {
+      activeCells.forEach((cell, index) => {
+        cell.setAttribute('data-index', index); const newCell = cell.cloneNode(true); cell.parentNode.replaceChild(newCell, cell); activeCells[index] = newCell;
+        let clickTimeout = null;
+        newCell.addEventListener("click", () => {
+            if (isAnimatingBingo) return;
+            if (clickTimeout) { clearTimeout(clickTimeout); clickTimeout = null; onCellDoubleClick(newCell, index); } 
+            else { clickTimeout = setTimeout(() => { clickTimeout = null; onCellSingleClick(newCell, index); }, 250); }
+        });
+      });
+  }
+
+  /* --- GAMEPLAY (Bingo, Logic) --- */
+  function onCellSingleClick(cell, index) {
+      if (cell.classList.contains("check") || cell.classList.contains("cross")) return;
+      cell.classList.add("check"); 
+      // Multiplier logic removed here. No visual change on tracks until win.
+      
+      coinTimers[index] = setTimeout(() => { if (cell.classList.contains("check")) { launchCoinBurst(cell, 3); } delete coinTimers[index]; }, 300);
+      setTimeout(() => { if (cell.classList.contains("check")) checkBingoAndAnimate(); }, 500);
+  }
+
+  function onCellDoubleClick(cell, index) {
+      if (cell.classList.contains("check")) cell.classList.remove("check");
+      if (cell.classList.contains("cross")) cell.classList.remove("cross"); else cell.classList.add("cross");
+      if (coinTimers[index]) { clearTimeout(coinTimers[index]); delete coinTimers[index]; }
+      // Removed updateTrackFrames call
+  }
+
+  function checkBingoAndAnimate() {
+    const gridState = activeCells.map(c => c.classList.contains("check"));
+    let newFoundLines = [];
+    activeAllLines.forEach((line, index) => {
+      if (line.every(i => gridState[i]) && !lineCompleted[index]) {
+        lineCompleted[index] = true; newFoundLines.push({line, index});
+      }
+    });
+    if (newFoundLines.length > 0) { newFoundLines.forEach(item => bingoQueue.push(item)); processBingoQueue(); } 
+    else { checkAllCompleted(); }
+  }
+
+  function processBingoQueue() {
+      if (isAnimatingBingo || bingoQueue.length === 0) return;
+      isAnimatingBingo = true;
+      const currentItem = bingoQueue.shift(); 
+      
+      // SHOW BINGO POPUP
+      popup.classList.remove("show"); void popup.offsetWidth; popup.classList.add("show");
+      setTimeout(() => popup.classList.remove("show"), 1500);
+      
+      currentItem.line.forEach(i => activeCells[i].classList.add("bingo-glow"));
+
+      if (!animationsEnabled) {
+          currentItem.line.forEach(i => activeCells[i].classList.remove("bingo-glow"));
+          flyBingoAssetFromSlot(currentItem.index, null, true);
+          isAnimatingBingo = false; checkAllCompleted(); setTimeout(() => processBingoQueue(), 50);
+      } else {
+          flyBingoAssetFromSlot(currentItem.index, () => {
+              currentItem.line.forEach(i => activeCells[i].classList.remove("bingo-glow"));
+              isAnimatingBingo = false; checkAllCompleted(); setTimeout(() => processBingoQueue(), 200);
+          }, false);
+      }
+  }
+  
+  function checkAllCompleted() {
+      if (isLevelFinished) return;
+
+      if (lineCompleted.every(Boolean)) {
+          isLevelFinished = true; 
+          
+          if (currentGridSize === 3) {
+             setTimeout(() => { transitionOverlay.classList.add("show"); }, 800);
+          } 
+          else {
+              setTimeout(() => { 
+                startNextLevelCountdown();
+                levelCompleteOverlay.classList.add("show"); 
+              }, 1000);
+          }
+      }
+  }
+
+  // --- COUNTDOWNS ---
+  let nextLevelTime = 4 * 60 * 60; 
+  function startNextLevelCountdown() {
+    nextLevelTime = 4 * 60 * 60;
+  }
+  let remainingSeconds = 24 * 60 * 60;
+  setInterval(() => { 
+      if (remainingSeconds > 0) {
+        remainingSeconds--;
+        const hh = String(Math.floor(remainingSeconds / 3600)).padStart(2,"0"); 
+        const mm = String(Math.floor((remainingSeconds % 3600)/60)).padStart(2,"0"); 
+        const ss = String(remainingSeconds % 60).padStart(2,"0"); 
+        timerDisplay.textContent = `${hh}:${mm}:${ss}`; 
+      }
+      if (levelCompleteOverlay.classList.contains("show") && nextLevelTime > 0) {
+        nextLevelTime--;
+        const hh = String(Math.floor(nextLevelTime / 3600)).padStart(2,"0"); 
+        const mm = String(Math.floor((nextLevelTime % 3600)/60)).padStart(2,"0"); 
+        const ss = String(nextLevelTime % 60).padStart(2,"0"); 
+        nextLevelTimer.textContent = `${hh}:${mm}:${ss}`;
+      }
+  }, 1000);
+
+  function flyBingoAssetFromSlot(lineIndex, onComplete, skipAnim = false) {
+      const size = currentGridSize;
+      let slot = null;
+      if (lineIndex < size) slot = activeTopSlots[lineIndex]; else slot = activeSideSlots[lineIndex - size];
+      
+      if (!slot || !slot.querySelector('img')) { if (onComplete) onComplete(); return; }
+      
+      const slotImg = slot.querySelector('img');
+      const imageSrc = slotImg.src;
+      
+      // Removed Multiplier Logic ("x" + Math.min(Math.max(currentStreak, 2), 4))
+      // Default to just collecting item 
+      addStoredItem(imageSrc, "x1"); 
+      
+      slot.classList.add("completed");
+      
+      if (skipAnim) { if (onComplete) onComplete(); return; }
+
+      slotImg.style.opacity = '0';
+      const asset = document.createElement("img"); asset.src = imageSrc; asset.classList.add("flying-collection");
+      phoneScreen.appendChild(asset);
+      const startRect = slot.getBoundingClientRect(); const targetRect = mainPlayBtn.getBoundingClientRect(); const screenRect = phoneScreen.getBoundingClientRect();
+      asset.style.left = (startRect.left - screenRect.left + startRect.width/2 - 16) + "px";
+      asset.style.top = (startRect.top - screenRect.top + startRect.height/2 - 16) + "px";
+      asset.style.opacity = "1";
+      requestAnimationFrame(() => {
+        asset.style.transform = "scale(1.3)";
+        setTimeout(() => { asset.style.left = (targetRect.left - screenRect.left + targetRect.width/2 - 16) + "px"; asset.style.top = (targetRect.top - screenRect.top + targetRect.height/2 - 16) + "px"; asset.style.transform = "scale(0.5)"; }, 100);
+      });
+      setTimeout(() => {
+        asset.opacity = "0"; mainPlayBtn.classList.add("pulse"); setTimeout(() => mainPlayBtn.classList.remove("pulse"), 400); setTimeout(() => asset.remove(), 300); if (onComplete) onComplete();
+      }, 800);
+  }
+
+  function updateCoinDisplay(amount) { coinTotal += amount; hudCoinCounter.textContent = coinTotal; localStorage.setItem("buzzleCoins", coinTotal); hudTarget.animate([{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 150 }); }
+  function launchCoinBurst(startElement, count) { if (!animationsEnabled) { updateCoinDisplay(count); return; } for (let i = 0; i < count; i++) { setTimeout(() => { flyCoinToHud(startElement); }, i * 80); } }
+  function flyCoinToHud(startElement) {
+    const coin = document.createElement("img"); coin.src = "image (1).png"; coin.classList.add("flying-coin"); phoneScreen.appendChild(coin);
+    const screenRect = phoneScreen.getBoundingClientRect(); const startRect = startElement.getBoundingClientRect(); const hudRect = hudTarget.getBoundingClientRect();
+    const startX = (startRect.left - screenRect.left) + (startRect.width / 2) - 12 + ((Math.random() * 40) - 20);
+    const startY = (startRect.top - screenRect.top) + (startRect.height / 2) - 12 + ((Math.random() * 40) - 20);
+    coin.style.left = startX + "px"; coin.style.top = startY + "px"; coin.style.transform = "scale(0)";
+    requestAnimationFrame(() => { coin.style.opacity = "1"; coin.style.transform = "scale(1.2) rotate(360deg)"; setTimeout(() => { coin.style.left = ((hudRect.left - screenRect.left) + hudRect.width/2 - 12) + "px"; coin.style.top = ((hudRect.top - screenRect.top) + hudRect.height/2 - 12) + "px"; coin.style.transform = "scale(0.8) rotate(720deg)"; }, 50); });
+    setTimeout(() => { coin.style.opacity = "0"; updateCoinDisplay(1); setTimeout(() => coin.remove(), 300); }, 750);
+  }
+
+  function addStoredItem(imageSrc, multi) { 
+      // Simplified storage, no multiplier upgrade
+      storedItems.unshift({ id: Date.now() + Math.random(), img: imageSrc, multi: "" }); 
+      renderStoreList(); 
+  }
+  
+  function claimSpecificItem(itemId) { storedItems = storedItems.filter(item => item.id !== itemId); updateCoinDisplay(20); renderStoreList(); }
+  
+  function renderStoreList() { 
+      if (!storeList) return; 
+      if (storedItems.length === 0) { storeList.innerHTML = `<div style="font-size:10px; text-align:center; opacity:0.7; margin-top:16px;">BingoBox is empty.</div>`; return; } 
+      storeList.innerHTML = ""; 
+      storedItems.forEach(item => { 
+          const rowDiv = document.createElement("div"); rowDiv.className = "store-row"; 
+          const iconCol = document.createElement("div"); iconCol.className = "store-col-icon"; iconCol.innerHTML = `<img src="${item.img}" alt="reward">`; 
+          const infoCol = document.createElement("div"); infoCol.className = "store-col-info"; 
+          
+          // Simplified UI for store since no levels
+          infoCol.innerHTML = `<span class="track-label">REWARD</span>`; 
+          
+          const actionCol = document.createElement("div"); actionCol.className = "store-col-action"; 
+          const claimBtn = document.createElement("button"); claimBtn.className = "mini-claim-btn"; claimBtn.innerText = "CLAIM"; 
+          claimBtn.addEventListener("click", (e) => { e.stopPropagation(); claimSpecificItem(item.id); }); 
+          actionCol.appendChild(claimBtn); 
+          rowDiv.appendChild(iconCol); rowDiv.appendChild(infoCol); rowDiv.appendChild(actionCol); 
+          storeList.appendChild(rowDiv); 
+      }); 
+  }
+  
+  // BUTTONS
+  transBtn.addEventListener("click", () => { transitionOverlay.classList.remove("show"); startGameDirectly(4); });
+  
+  mainPlayBtn.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) { e.preventDefault(); startGameDirectly(3); }
+  });
+  mainPlayBtn.addEventListener("click", () => { startGameDirectly(3); }); // Just simple restart
+
+  // --- TARGET CLICK RESET LOGIC ---
+  const levelTargetSection = document.getElementById("levelTargetSection");
+  levelTargetSection.addEventListener("click", () => {
+    // Sadece level ekranındaysak çalışsın
+    if (!viewLevel.classList.contains("hidden")) {
+        startGameDirectly(4); // Reset the 4x4 board
+    }
+  });
+
+  // --- END SCREEN RESTART LOGIC ---
+  // levelCompleteOverlay tıklandığında Buzzle'ı baştan başlat
+  levelCompleteOverlay.addEventListener("click", () => {
+      levelCompleteOverlay.classList.remove("show");
+      startGameDirectly(4); // Buzzle ekranına (4x4) geri dön ve resetle
+  });
+
+  timesUpTrigger.addEventListener("click", () => {
+     timesUpGrid.innerHTML = ""; 
+     // Simplify Time's Up Logic (just grab visible items)
+     const allSlots = [...activeTopSlots, ...activeSideSlots]; 
+     const rewardsMap = {}; 
+     allSlots.forEach(slot => { 
+         if (!slot.classList.contains('completed')) { 
+             const imgElement = slot.querySelector('img'); 
+             if (imgElement) { 
+                 const imgSrc = imgElement.src; 
+                 if (rewardsMap[imgSrc]) { rewardsMap[imgSrc] += 1; } else { rewardsMap[imgSrc] = 1; } 
+             } 
+         } 
+     });
+     const keys = Object.keys(rewardsMap); 
+     if (keys.length === 0) { timesUpGrid.innerHTML = `<div style="width:100%; text-align:center; font-size:11px; opacity:0.6; margin-top:8px;">No active power-ups collected.<br>Here is a consolation prize!</div><div class="reward-item-mini" style="margin:4px auto;"><img src="image (1).png"><div class="reward-badge">x50</div></div>`; updateCoinDisplay(50); } 
+     else { 
+         keys.forEach(src => { 
+             const totalMulti = rewardsMap[src]; 
+             const itemDiv = document.createElement("div"); itemDiv.className = "reward-item-mini"; itemDiv.innerHTML = `<img src="${src}"><div class="reward-badge">x${totalMulti}</div>`; 
+             timesUpGrid.appendChild(itemDiv); 
+             // Add items to store simply
+             for(let k=0; k<totalMulti; k++) addStoredItem(src, "x1"); 
+         }); 
+     } 
+     timesUpOverlay.classList.add("show");
+  });
+  
+  timesUpClaimBtn.addEventListener("click", () => { timesUpOverlay.classList.remove("show"); startGameDirectly(3); });
+
+  const savedTheme = localStorage.getItem("buzzleTheme"); if (savedTheme === "dark") { document.body.classList.add("dark-mode"); themeToggle.textContent = "☀️"; } themeToggle.addEventListener("click", () => { const isDark = document.body.classList.toggle("dark-mode"); themeToggle.textContent = isDark ? "☀️" : "🌙"; localStorage.setItem("buzzleTheme", isDark ? "dark" : "light"); });
+  dailyClaimBtn.addEventListener("click", () => dailyOverlay.classList.remove("show"));
+  dailyStoreBtn.addEventListener("click", () => { const randomImg = POWER_UP_LIST[Math.floor(Math.random() * POWER_UP_LIST.length)]; addStoredItem(randomImg, "x1"); dailyOverlay.classList.remove("show"); storeOverlay.classList.add("show"); });
+  dailyOverlay.addEventListener("click", (e) => { if (e.target === dailyOverlay) dailyOverlay.classList.remove("show"); }); storeOverlay.addEventListener("click", (e) => { if (e.target === storeOverlay) storeOverlay.classList.remove("show"); });
+  obstacleTrigger.addEventListener("click", () => { obstacleGrid.innerHTML = ""; OBSTACLE_DATA.forEach(obs => { const card = document.createElement("div"); card.className = "obstacle-card"; card.innerHTML = `<img src="${obs.img}"><div class="obstacle-card-name">${obs.name}</div>`; obstacleGrid.appendChild(card); }); obstaclePanelOverlay.classList.add("show"); obstaclePanel.classList.remove("open"); void obstaclePanel.offsetWidth; obstaclePanel.classList.add("open"); });
+  obstaclePanelClose.addEventListener("click", () => obstaclePanelOverlay.classList.remove("show")); obstaclePanelOverlay.addEventListener("click", (e) => { if (e.target === obstaclePanelOverlay) obstaclePanelOverlay.classList.remove("show"); });
+  
+  // Start Initial Setup
+  startGameDirectly(3); 
+</script>
+</body>
+</html>
